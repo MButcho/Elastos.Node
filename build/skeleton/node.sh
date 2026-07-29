@@ -357,7 +357,8 @@ update_script()
 {
     local SCRIPT_URL=https://raw.githubusercontent.com/MButcho/Elastos.Node/master/build/skeleton/node.sh
     #local SCRIPT_URL=https://raw.githubusercontent.com/elastos/Elastos.Node/master/build/skeleton/node.sh
-    local SHA_URL=https://raw.githubusercontent.com/elastos/Elastos.Node/master/build/skeleton/node.sh.sha256
+    local SHA_URL=https://raw.githubusercontent.com/MButcho/Elastos.Node/master/build/skeleton/node.sh.sha256
+    #local SHA_URL=https://raw.githubusercontent.com/elastos/Elastos.Node/master/build/skeleton/node.sh.sha256
 
     local SCRIPT=$SCRIPT_PATH/$(basename $BASH_SOURCE)
     local SCRIPT_TMP=$SCRIPT.tmp
@@ -371,7 +372,7 @@ update_script()
     fi
 
     # Integrity: if a published checksum exists, the download MUST match it.
-    local WANT=$(curl -fsSL "$SHA_URL" 2>/dev/null | awk '{print $1}')
+    local WANT=$(curl -fsSL -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "$SHA_URL" 2>/dev/null | awk '{print $1}')
     if [ -n "$WANT" ]; then
         local GOT=$(sha256sum "$SCRIPT_TMP" 2>/dev/null | awk '{print $1}')
         if [ "$WANT" != "$GOT" ]; then
