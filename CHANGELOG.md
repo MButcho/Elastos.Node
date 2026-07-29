@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented in this file. Releases are tagged `vMAJOR.MINOR.PATCH`.
 
+## v1.2.2 - `ela consensus` actually applies the change
+
+### Fixed
+- **`ela consensus on|off` changed nothing and reported success.** The dispatcher does `shift 2` before the per-chain handlers, so the operator's `on`/`off` arrives in `$1`, but the handler read `$3`, which is empty by then. `ela_consensus` received an empty action, fell into its status branch, printed the current state and returned 0. Both directions were unreachable from the command line, and the output read as confirmation, so there was no way for an operator to notice. Every neighbouring handler in the same block already read `$1`; this was the only one that did not. Found by running the fork-day procedure end to end on a live mainnet council node.
+
+  This mattered because both uses of the command exist to protect consensus: disabling the role so a node can rewind without a seat, and re-enabling it once the rewind is verified. The v1.2.1 tests exercised `ela_consensus` directly rather than through the dispatcher, so they passed against the broken call site. The behaviour is now proven through the argument path, asserting the config file actually changed rather than that the command exited 0.
+
+## v1.2.1 - The update path tells the truth
+
+### Fixed
+- **A failed chain update no longer reports success.** Every `*_update` function checked `chain_prepare_stage` with a bare `return` inside `if [ "$?" != "0" ]`, which returns the status of the *successful test* rather than the failure, so a download, extract, or version-lookup failure exited 0 while the node kept running its previous binary. A fleet-wide `node.sh ela update || echo FAILED` therefore printed nothing for nodes that had not upgraded. All ten call sites now propagate the real exit code and state that the binary was not replaced; a decline at the prompt is reported as canceled rather than failed. `all_update` names the chains that failed and returns non-zero.
+- **Chain binary downloads detect HTTP errors.** `curl -O` was called without `-f`, so an HTTP 404 or 503 body was written into the `.tgz` and curl still exited 0, making the failure check on the following line unreachable. Downloads now use `curl -fL` with connect and transfer timeouts and retries, and verify a published `.sha256` when one is available (a mismatch refuses the install and removes the file).
+- **`uninstall` backs up every credential it deletes, and aborts if it cannot.** It archived `ela/keystore.dat` alone, then deleted `~/.config/elastos` (which holds the keystore password files) and the EVM chains' `data/keystore` directories in the same `rm -rf`, producing a backup that could not be opened and no sidechain identities at all. A failed copy only skipped a message and deletion continued. It now archives every keystore together with its password file into one `chmod 600` tarball and refuses to delete anything if that archive fails.
+- **`ela restart` no longer reports success when it did nothing.** The refusal that protects council consensus returned 0, so a configuration change applied that way was silently never live. It now returns 2 and prints the explicit `stop` then `start` sequence. `all_restart` treats that deliberate skip as a skip rather than a failure.
+
+### Changed
+- `ela update` help now documents `-n` (do not start the daemon after updating) and `-y`, and shows the `stop` / `update -n` / `preflight` / `start` sequence. `-n` already existed but was undocumented, and it is required in order to inspect a node with `ela preflight` before the daemon runs, because preflight cannot read a chain store that a running node has locked.
+
 ## Unreleased
 
 ### Changed
