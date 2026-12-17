@@ -4047,8 +4047,6 @@ esc_start()
             --pbft.net.port 20639 \
             --rpc \
             --rpcaddr '$(evm_rpc_bind)' \
-            --rpccorsdomain '*' \
-            #--rpcapi 'db,eth,net,pbft,personal,txpool,web3' \
             --rpcapi 'eth,net,web3,txpool,pbft' \
             --rpcvhosts '*' \
             --syncmode full \
@@ -4078,8 +4076,6 @@ esc_start()
             --lightserv 10 \
             --rpc \
             --rpcaddr '$(evm_rpc_bind)' \
-            --rpccorsdomain '*' \
-            #--rpcapi 'admin,db,eth,net,pbft,personal,txpool,web3' \
             --rpcapi 'eth,net,web3,txpool' \
             --rpcvhosts '*' \
             --ws \
